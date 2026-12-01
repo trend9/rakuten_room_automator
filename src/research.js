@@ -58,43 +58,55 @@ function saveQueue(data) {
 // 楽天商品検索API（APIキー必須）
 // ──────────────────────────────────────────────────────────
 
-// ターゲットキーワード一覧（クリスマス・年末年始・冬本番特化：ふるさと納税4割、コスメ乾燥4割、防寒2割）
+// ターゲットキーワード一覧（重複回避のため幅広いジャンルを網羅）
 const TARGET_KEYWORDS = [
-  // 🎁 ふるさと納税・年末駆け込み・旅行・ごちそう・スイーツ（40% / 12件）
+  // 🎁 ふるさと納税・ごちそう・スイーツ・旅行（幅広い返礼品）
   { query: 'ふるさと納税 楽天トラベルクーポン 宿泊券', minPrice: 10000, maxPrice: 100000, genre: 'ふるさと納税旅行' },
-  { query: 'ふるさと納税 温泉 宿泊券 ペア ギフト', minPrice: 15000, maxPrice: 100000, genre: 'ふるさと納税旅行' },
-  { query: 'ふるさと納税 おせち 2027 予約 早割', minPrice: 10000, maxPrice: 50000, genre: 'ふるさと納税おせち' },
-  { query: 'ふるさと納税 カニ 年末配送 カニ鍋', minPrice: 8000, maxPrice: 40000, genre: 'ふるさと納税ごちそう' },
-  { query: 'ふるさと納税 いくら 醤油漬け 北海道', minPrice: 8000, maxPrice: 35000, genre: 'ふるさと納税料理' },
-  { query: 'ふるさと納税 ホタテ 刺身 訳あり', minPrice: 7000, maxPrice: 30000, genre: 'ふるさと納税料理' },
-  { query: 'ふるさと納税 もつ鍋 セット 国産 牛肉', minPrice: 5000, maxPrice: 30000, genre: 'ふるさと納税料理' },
-  { query: 'ふるさと納税 黒毛和牛 ステーキ すき焼き', minPrice: 8000, maxPrice: 40000, genre: 'ふるさと納税料理' },
-  { query: 'ふるさと納税 クリスマス ケーキ 予約', minPrice: 5000, maxPrice: 20000, genre: 'ふるさと納税スイーツ' },
-  { query: 'ふるさと納税 チーズケーキ 濃厚 熟成', minPrice: 5000, maxPrice: 20000, genre: 'ふるさと納税スイーツ' },
-  { query: 'ふるさと納税 チョコレート 詰め合わせ 個包装', minPrice: 5000, maxPrice: 25000, genre: 'ふるさと納税スイーツ' },
-  { query: 'ふるさと納税 アイス 詰め合わせ 定期便', minPrice: 5000, maxPrice: 25000, genre: 'ふるさと納税デザート' },
+  { query: 'ふるさと納税 おせち 2027 予約', minPrice: 10000, maxPrice: 50000, genre: 'ふるさと納税おせち' },
+  { query: 'ふるさと納税 カニ いくら ホタテ', minPrice: 8000, maxPrice: 40000, genre: 'ふるさと納税ごちそう' },
+  { query: 'ふるさと納税 黒毛和牛 もつ鍋 ハンバーグ', minPrice: 5000, maxPrice: 35000, genre: 'ふるさと納税料理' },
+  { query: 'ふるさと納税 スイーツ ケーキ アイス', minPrice: 5000, maxPrice: 25000, genre: 'ふるさと納税スイーツ' },
 
-  // 💄 コスメ・スキンケア・メイク・乾燥対策・ホリデーギフト（40% / 12件）
-  { query: 'クリスマスコフレ ホリデー 限定', minPrice: 2000, maxPrice: 30000, genre: '限定コフレ' },
-  { query: 'デパコス リップ 口紅 ギフト 公式', minPrice: 2000, maxPrice: 25000, genre: 'デパコス' },
-  { query: 'デパコス ハンドクリーム ギフトセット', minPrice: 1500, maxPrice: 15000, genre: 'デパコス' },
-  { query: '化粧水 高保湿 しっとり ランキング1位', minPrice: 1000, maxPrice: 25000, genre: '化粧水' },
-  { query: '美容液 保湿 セラミド レチノール', minPrice: 1500, maxPrice: 35000, genre: '美容液' },
-  { query: 'フェイスクリーム 高保湿 乾燥肌 保湿クリーム', minPrice: 1000, maxPrice: 30000, genre: 'フェイスクリーム' },
-  { query: '化粧下地 保湿 ツヤ肌 毛穴カバー', minPrice: 1000, maxPrice: 20000, genre: '化粧下地' },
-  { query: 'ファンデーション クッション 保湿 カバー力', minPrice: 1500, maxPrice: 25000, genre: 'ファンデーション' },
-  { query: 'リップ 保湿 リップバーム ナイトケア', minPrice: 500, maxPrice: 12000, genre: 'リップ' },
-  { query: 'クレンジングバーム 保湿 毛穴 とろける', minPrice: 1200, maxPrice: 15000, genre: 'クレンジング' },
-  { query: 'シートマスク パック 高保湿 大容量', minPrice: 800, maxPrice: 15000, genre: 'シートマスク' },
-  { query: 'ヘアオイル 高保湿 ダメージ補修 サロン品質', minPrice: 1000, maxPrice: 20000, genre: 'ヘアケア' },
+  // 💄 コスメ・スキンケア・ヘアケア・美容
+  { query: '化粧水 美容液 高保湿 セラミド', minPrice: 1000, maxPrice: 35000, genre: 'スキンケア' },
+  { query: '化粧下地 ファンデーション クッション ツヤ', minPrice: 1000, maxPrice: 25000, genre: 'ベースメイク' },
+  { query: 'リップ リップオイル デパコス ギフト', minPrice: 1000, maxPrice: 25000, genre: 'リップ・デパコス' },
+  { query: 'ヘアオイル ヘアミルク サロン品質', minPrice: 1000, maxPrice: 20000, genre: 'ヘアケア' },
+  { query: 'ハンドクリーム ボディクリーム ギフト', minPrice: 800, maxPrice: 15000, genre: 'ボディ・ハンドケア' },
 
-  // ❄️ 冬の寒さ対策・あったかグッズ・防寒（20% / 6件）
-  { query: 'まるでこたつソックス 靴下 あたたかい 公式', minPrice: 800, maxPrice: 8000, genre: 'あったか靴下' },
-  { query: '電気毛布 洗える ブランケット ひざ掛け 省エネ', minPrice: 2000, maxPrice: 20000, genre: 'ブランケット・電気毛布' },
-  { query: '着る毛布 ルームウェア あったか もこもこ', minPrice: 2000, maxPrice: 15000, genre: '防寒ルームウェア' },
-  { query: 'セラミックファンヒーター 速暖 省エネ 小型', minPrice: 3000, maxPrice: 30000, genre: 'ヒーター・暖房器具' },
-  { query: 'パネルヒーター 足元 デスク 遠赤外線 省エネ', minPrice: 2500, maxPrice: 15000, genre: 'パネルヒーター' },
-  { query: '加湿器 超音波 大容量 アロマ 卓上', minPrice: 2000, maxPrice: 25000, genre: '加湿器' },
+  // ❄️ 冬の防寒・あったかグッズ
+  { query: 'まるでこたつソックス 着る毛布 あったか', minPrice: 800, maxPrice: 15000, genre: '防寒ウェア・小物' },
+  { query: '電気毛布 セラミックヒーター パネルヒーター', minPrice: 2000, maxPrice: 35000, genre: '暖房家電' },
+  { query: '加湿器 超音波 スチーム 大容量', minPrice: 2000, maxPrice: 30000, genre: '加湿器' },
+
+  // 🍳 キッチン用品・調理家電・時短グッズ
+  { query: '電気ケトル トースター コーヒーメーカー', minPrice: 2500, maxPrice: 30000, genre: 'キッチン家電' },
+  { query: 'フライパン 取っ手が取れる 鍋 セット', minPrice: 2500, maxPrice: 25000, genre: '調理器具' },
+  { query: 'タンブラー 保温 保冷 サーモス 水筒', minPrice: 1200, maxPrice: 10000, genre: 'タンブラー・水筒' },
+  { query: '保存容器 ガラス タッパー レンジ対応', minPrice: 1000, maxPrice: 10000, genre: 'キッチン雑貨' },
+
+  // 📱 ガジェット・デスク周り・便利家電
+  { query: 'モバイルバッテリー 急速充電 大容量', minPrice: 1500, maxPrice: 15000, genre: 'モバイルバッテリー' },
+  { query: 'ワイヤレスイヤホン ノイズキャンセリング', minPrice: 2000, maxPrice: 35000, genre: 'オーディオ' },
+  { query: 'デスクライト モニターライト 充電器', minPrice: 1500, maxPrice: 20000, genre: 'デスク周り' },
+  { query: 'スマートウォッチ 歩数計 防水', minPrice: 2500, maxPrice: 30000, genre: 'スマートウォッチ' },
+
+  // 🛋️ インテリア・寝具・日用品・リラックス
+  { query: '掛け布団 敷きパッド あったか 寝具', minPrice: 2500, maxPrice: 30000, genre: '寝具' },
+  { query: 'タオル 今治 バスタオル セット', minPrice: 1500, maxPrice: 15000, genre: 'タオル・日用品' },
+  { query: '入浴剤 バスソルト ギフト リラックス', minPrice: 1000, maxPrice: 10000, genre: 'バスグッズ' },
+  { query: 'ルームフレグランス ディフューザー アロマ', minPrice: 1500, maxPrice: 15000, genre: 'インテリア雑貨' },
+
+  // 🍰 お取り寄せグルメ・ドリンク・ギフト
+  { query: 'コーヒー 豆 ドリップバッグ ギフト', minPrice: 1000, maxPrice: 12000, genre: 'コーヒー・ドリンク' },
+  { query: '紅茶 緑茶 ティーバッグ ギフトセット', minPrice: 1000, maxPrice: 12000, genre: 'お茶・ドリンク' },
+  { query: 'パスタソース レトルト スープ 詰め合わせ', minPrice: 1500, maxPrice: 12000, genre: 'レトルト・惣菜' },
+  { query: 'ナッツ 素焼き アーモンド 大容量', minPrice: 1000, maxPrice: 8000, genre: 'おつまみ・ナッツ' },
+
+  // 👜 ファッション小物・バッグ・トラベル
+  { query: '本革 財布 ミニ財布 カードケース', minPrice: 2000, maxPrice: 25000, genre: '財布・小物' },
+  { query: 'トートバッグ リュック 通勤 軽量', minPrice: 2500, maxPrice: 25000, genre: 'バッグ' },
+  { query: 'マフラー ストール カシミヤ 手袋', minPrice: 1500, maxPrice: 25000, genre: 'ファッション小物' },
 ];
 
 async function fetchFromRakutenAPI(data) {
@@ -273,7 +285,7 @@ async function fetchByScrapingWithImages(data) {
 
   const sorts = ['standard', '-reviewCount', '-updateTimestamp', '-score', '+itemPrice'];
   const targetUrls = rawKeywords.map(k => {
-    const pageNum = Math.floor(Math.random() * 5) + 1; // 1〜5ページ目（確実に商品が存在する範囲）
+    const pageNum = Math.floor(Math.random() * 10) + 1; // 1〜10ページ目（重複回避のため幅広く取得）
     const randomSort = sorts[Math.floor(Math.random() * sorts.length)];
     return {
       name: `${k.genre}: ${k.query} (p.${pageNum})`,
