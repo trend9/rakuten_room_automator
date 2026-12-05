@@ -29,7 +29,7 @@ function loadCommentState() {
       console.warn('⚠️ comment_state.json の解析に失敗しました。初期化します。');
     }
   }
-  return { lastCommentType: 0, sentUsers: [] };
+  return { lastCommentType: -1, sentUsers: [] };
 }
 
 // コメント状態管理の保存
@@ -50,7 +50,29 @@ async function run() {
   const commentState = loadCommentState();
   const comments = [
     "素敵なルームですね⭐️",
-    "気になる商品ご紹介ありがとうございます！"
+    "気になる商品ご紹介ありがとうございます！",
+    "この商品、ずっと気になってました！紹介ありがとうございます😊",
+    "センスのいいセレクトですね✨参考になります！",
+    "素敵な投稿ですね！思わず見入ってしまいました👀",
+    "これは欲しくなるやつですね…！ポチりそうです😍",
+    "ご紹介ありがとうございます！ちょうど探してたアイテムです🙏",
+    "おしゃれなルームですね〜！他の投稿も楽しみにしてます🌸",
+    "この組み合わせ、すごく好みです💕",
+    "写真の撮り方も素敵ですね📸商品の魅力が伝わります！",
+    "わ〜！これはチェック必須ですね✍️",
+    "丁寧な紹介で分かりやすかったです！ありがとうございます☺️",
+    "季節にぴったりのアイテムですね🍀素敵です！",
+    "こういうの探してました！ナイスなご紹介です👍",
+    "ルームの雰囲気がとても好きです✨また見に来ますね！",
+    "気になる商品がたくさんで困ります〜😆",
+    "このアイテム、前から気になってたんです！背中を押されました💪",
+    "セレクトがいつも素敵ですね🎀",
+    "暮らしが楽しくなりそうなアイテムですね🏠",
+    "また素敵な投稿を楽しみにしています🙌",
+    "プレゼント選びの参考にさせていただきます🎁",
+    "コスパも良さそうで気になります💡",
+    "毎日の暮らしに取り入れたいアイテムですね🌿",
+    "素敵なご紹介ありがとうございます！ゆっくり見させていただきます☕"
   ];
 
   const isCI = process.env.GITHUB_ACTIONS === 'true';
@@ -147,11 +169,12 @@ async function run() {
     let commentCount = 0;
     const limit = config.commentLimit || 3; // 2〜3人で素早く切り上げ // 1回あたりのコメント送信上限
     let processedIndex = 0;
+    const usedCommentIndices = new Set();
     let scrollAttempts = 0;
-    const maxScrollAttempts = 15;
+    const maxScrollAttempts = 25;
 
     // 詳細ページでのコメント送信ロジックを関数化
-    async function handleCommentSubmission(targetPage, onSuccess, activeComments, activeState, screenshotDir) {
+    async function handleCommentSubmission(targetPage, onSuccess, activeComments, activeState, screenshotDir, usedIndices) {
       const currentUrl = targetPage.url();
       console.log(`🌐 詳細ページURL: ${currentUrl}`);
       
@@ -191,7 +214,10 @@ async function run() {
           await commentArea.scrollIntoViewIfNeeded();
           await targetPage.waitForTimeout(1500);
 
-          const commentIndex = activeState.lastCommentType;
+          // レパートリーからランダムに選ぶ（前回・今回使用済みは避けて被りを防ぐ）
+          let candidates = activeComments.map((_, idx) => idx).filter(idx => idx !== activeState.lastCommentType && !(usedIndices && usedIndices.has(idx)));
+          if (candidates.length === 0) candidates = activeComments.map((_, idx) => idx);
+          const commentIndex = candidates[Math.floor(Math.random() * candidates.length)];
           const targetComment = activeComments[commentIndex];
 
           console.log(`✍️ コメントを入力中: 「${targetComment}」`);
@@ -214,7 +240,7 @@ async function run() {
           const afterValue = await commentArea.inputValue().catch(() => '');
           if (afterValue.trim() === '') {
             console.log(`✅ コメント送信成功を確認しました！ (ユーザー: ${activeUser})`);
-            onSuccess(activeUser);
+            onSuccess(activeUser, commentIndex);
             return true;
           } else {
             console.warn('⚠️ 送信ボタンを押しましたが、コメント欄がクリアされていません。');
@@ -328,14 +354,15 @@ async function run() {
             ]);
             await page.waitForTimeout(4000);
             
-            const success = await handleCommentSubmission(page, (activeUser) => {
-              commentState.lastCommentType = (commentState.lastCommentType === 0) ? 1 : 0;
+            const success = await handleCommentSubmission(page, (activeUser, usedIndex) => {
+              commentState.lastCommentType = usedIndex;
+              usedCommentIndices.add(usedIndex);
               commentState.sentUsers.push(activeUser);
-              if (commentState.sentUsers.length > 150) {
+              if (commentState.sentUsers.length > 1000) {
                 commentState.sentUsers.shift();
               }
               saveCommentState(commentState);
-            }, comments, commentState, dir);
+            }, comments, commentState, dir, usedCommentIndices);
 
             if (success) {
               commentCount++;

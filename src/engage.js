@@ -7,9 +7,23 @@ dotenv.config();
 
 const STATE_PATH = path.resolve('storage/state.json');
 const CONFIG_PATH = path.resolve('config.json');
+const ENGAGE_STATE_PATH = path.resolve('storage/engage_state.json');
 
 // 設定の読み込み
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8'));
+
+// いいね済みユーザー履歴（同じ人に何度もアクションしないため）
+function loadEngageState() {
+  if (fs.existsSync(ENGAGE_STATE_PATH)) {
+    try { return JSON.parse(fs.readFileSync(ENGAGE_STATE_PATH, 'utf-8')); } catch (e) {}
+  }
+  return { likedUsers: [] };
+}
+function saveEngageState(state) {
+  const dir = path.dirname(ENGAGE_STATE_PATH);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(ENGAGE_STATE_PATH, JSON.stringify(state, null, 2), 'utf-8');
+}
 
 // ランダムな待機時間を生成する関数
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -27,6 +41,8 @@ async function run() {
     process.exit(1);
   }
 
+  const engageState = loadEngageState();
+  const runUsers = new Set();
   const keywords = config.searchKeywords || ["北欧インテリア"];
   const selectedKeyword = keywords[Math.floor(Math.random() * keywords.length)];
   console.log(`🔍 今回のターゲットキーワード: 「${selectedKeyword}」`);
@@ -87,7 +103,7 @@ async function run() {
 
     console.log('📜 リストを読み込むために画面をスクロール中...');
     // 複数回スクロールを行い、Ajaxロードを強力に促進します
-    for (let s = 0; s < 3; s++) {
+    for (let s = 0; s < 12; s++) {
       await page.evaluate(() => window.scrollBy(0, 1000));
       await page.waitForTimeout(2500);
     }
@@ -128,6 +144,31 @@ async function run() {
 
       const btn = likeButtons.nth(i);
       if (await btn.isVisible()) {
+        // 投稿者を取得し、同じ人への重複いいねを避ける（幅広く色々な人に絡むため）
+        const username = await btn.evaluate((el) => {
+          try {
+            let node = el;
+            for (let d = 0; d < 6 && node; d++) {
+              const ng = window.angular && window.angular.element(node);
+              const s = ng && ng.scope && ng.scope();
+              if (s && s.item && s.item.userName) return s.item.userName;
+              node = node.parentElement;
+            }
+          } catch (e) {}
+          try {
+            let anc = el;
+            for (let d = 0; d < 6 && anc; d++) {
+              const a = anc.querySelector && anc.querySelector('a[href*="/items"]');
+              if (a) { const m = (a.getAttribute('href') || '').match(/\/([a-zA-Z0-9_-]+)\/items/); if (m) return m[1]; }
+              anc = anc.parentElement;
+            }
+          } catch (e) {}
+          return '';
+        }).catch(() => '');
+        if (username && (runUsers.has(username) || engageState.likedUsers.includes(username))) {
+          console.log(`⏭️ [${i + 1}/${count}] ${username} は対応済みのためスキップします（重複回避）。`);
+          continue;
+        }
         try {
           const classAttr = await btn.getAttribute('class') || '';
           if (classAttr.includes('active') || classAttr.includes('liked')) {
@@ -140,6 +181,12 @@ async function run() {
 
           await btn.click({ force: true });
           engagedCount++;
+          if (username) {
+            runUsers.add(username);
+            engageState.likedUsers.push(username);
+            if (engageState.likedUsers.length > 1000) engageState.likedUsers.shift();
+            saveEngageState(engageState);
+          }
           console.log(`❤️ [${engagedCount}/${limit}] いいね！ を送信しました。`);
 
           await randomSleep();
