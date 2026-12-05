@@ -1,9 +1,10 @@
 name: 楽天ROOM 完全自動アフィリエイトシステム
 
 on:
-  schedule:
+  # [停止 2026-12-05] 自動コレ！停止のため schedule を無効化（手動実行 workflow_dispatch は残す）
+#   schedule:
     # 毎30分に自動実行（1日48回・混雑回避のため15分/45分に調整）
-    - cron: '23,53 * * * *'
+#     - cron: '23,53 * * * *'
 
   workflow_dispatch: # 手動実行用トリガー
 
