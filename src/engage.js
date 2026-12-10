@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { isRecentlyReacted, recordUserReaction, followUser } from './userHistory.js';
 
 dotenv.config();
 
@@ -165,8 +166,8 @@ async function run() {
           } catch (e) {}
           return '';
         }).catch(() => '');
-        if (username && (runUsers.has(username) || engageState.likedUsers.includes(username))) {
-          console.log(`⏭️ [${i + 1}/${count}] ${username} は対応済みのためスキップします（重複回避）。`);
+        if (username && (runUsers.has(username) || isRecentlyReacted(username, 7))) {
+          console.log(`⏭️ [${i + 1}/${count}] ${username} は直近1週間以内に対応済みのためスキップします（重複回避）。`);
           continue;
         }
         try {
@@ -183,11 +184,16 @@ async function run() {
           engagedCount++;
           if (username) {
             runUsers.add(username);
+            recordUserReaction(username, 'like');
             engageState.likedUsers.push(username);
             if (engageState.likedUsers.length > 1000) engageState.likedUsers.shift();
             saveEngageState(engageState);
           }
           console.log(`❤️ [${engagedCount}/${limit}] いいね！ を送信しました。`);
+
+          if (username) {
+            await followUser(context, username);
+          }
 
           await randomSleep();
 

@@ -4,8 +4,8 @@
     "クリスマスコフレ デパコス 高保湿スキンケア 乾燥対策",
     "まるでこたつソックス 電気毛布 セラミックヒーター 防寒"
   ],
-  "engagementLimit": 80,
-  "commentLimit": 20,
+  "engagementLimit": 3,
+  "commentLimit": 3,
   "minDelayMs": 1500,
   "maxDelayMs": 3500,
   "postsPerDay": 12,

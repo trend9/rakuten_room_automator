@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { isRecentlyReacted, recordUserReaction, followUser } from './userHistory.js';
 
 dotenv.config();
 
@@ -331,8 +332,8 @@ async function run() {
 
         console.log(`👤 投稿者アカウント: ${username}`);
 
-        if (commentState.sentUsers.includes(username)) {
-          console.log(`⏭️ アカウント ${username} はすでに送信済みのためスキップします。`);
+        if (isRecentlyReacted(username, 7)) {
+          console.log(`⏭️ アカウント ${username} は直近1週間以内に対応済みのためスキップします。`);
           continue;
         }
 
@@ -357,6 +358,7 @@ async function run() {
             const success = await handleCommentSubmission(page, (activeUser, usedIndex) => {
               commentState.lastCommentType = usedIndex;
               usedCommentIndices.add(usedIndex);
+              recordUserReaction(activeUser, 'comment');
               commentState.sentUsers.push(activeUser);
               if (commentState.sentUsers.length > 1000) {
                 commentState.sentUsers.shift();
@@ -366,6 +368,7 @@ async function run() {
 
             if (success) {
               commentCount++;
+              await followUser(context, username);
             }
             
             console.log('🌐 商品一覧画面へ戻ります。');
